@@ -1,0 +1,4 @@
+SRC=/data/vcf/9.1.2
+ODA_HOST=oda.example.com
+ODA_USER=admin
+DEPOT=/var/www/build

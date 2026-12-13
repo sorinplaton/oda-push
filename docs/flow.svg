@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 250" font-family="Helvetica,Arial,sans-serif" font-size="13">
+  <defs><marker id="a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#345"/></marker></defs>
+  <rect width="760" height="250" fill="#ffffff"/>
+  <rect x="20" y="40" width="250" height="170" rx="8" fill="#eef4fb" stroke="#345"/>
+  <text x="145" y="64" text-anchor="middle" font-weight="bold">Source machine (Linux, online)</text>
+  <rect x="38" y="80" width="214" height="52" rx="5" fill="#fff" stroke="#789"/>
+  <text x="145" y="102" text-anchor="middle">Downloaded folders</text>
+  <text x="145" y="120" text-anchor="middle" fill="#555" font-size="11">VCF Installer, VMware NSX, ...</text>
+  <rect x="38" y="146" width="214" height="46" rx="5" fill="#fff" stroke="#789"/>
+  <text x="145" y="166" text-anchor="middle" font-weight="bold">oda-push.sh</text>
+  <text x="145" y="183" text-anchor="middle" fill="#555" font-size="11">ask, check, confirm, copy</text>
+  <line x1="145" y1="132" x2="145" y2="145" stroke="#345" marker-end="url(#a)"/>
+  <line x1="272" y1="169" x2="486" y2="169" stroke="#345" stroke-width="2" marker-end="url(#a)"/>
+  <text x="379" y="158" text-anchor="middle" font-weight="bold">ssh (port 22)</text>
+  <text x="379" y="188" text-anchor="middle" fill="#555" font-size="11">skip if present, stream,</text>
+  <text x="379" y="203" text-anchor="middle" fill="#555" font-size="11">sha256, nginx:nginx 750</text>
+  <rect x="490" y="40" width="250" height="170" rx="8" fill="#eef7ee" stroke="#345"/>
+  <text x="615" y="64" text-anchor="middle" font-weight="bold">Offline Depot Appliance</text>
+  <rect x="508" y="80" width="214" height="52" rx="5" fill="#fff" stroke="#789"/>
+  <text x="615" y="102" text-anchor="middle">nginx serves the depot</text>
+  <text x="615" y="120" text-anchor="middle" fill="#555" font-size="11">to SDDC Manager / Fleet LCM</text>
+  <rect x="508" y="146" width="214" height="46" rx="5" fill="#fff" stroke="#789"/>
+  <text x="615" y="166" text-anchor="middle" font-weight="bold">&lt;depot&gt;/PROD/COMP/</text>
+  <text x="615" y="183" text-anchor="middle" fill="#555" font-size="11">one folder per component</text>
+  <line x1="615" y1="146" x2="615" y2="133" stroke="#345" marker-end="url(#a)"/>
+</svg>
