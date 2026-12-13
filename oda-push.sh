@@ -14,7 +14,8 @@
 # skipped, nothing is overwritten and nothing is deleted. Each copied file is
 # checked with sha256 and set to nginx:nginx, mode 750.
 # The appliance needs no rsync: files are streamed over ssh. The login used
-# must be able to run sudo without a password on the appliance.
+# must be allowed to use sudo; if sudo needs a password the script asks for it
+# once and keeps it in memory only.
 # See README.md and docs/ODA-COMMANDS.md.
 
 set -euo pipefail
@@ -98,17 +99,44 @@ CTL="$(mktemp -d)/ctl"
 echo "Connecting to $ODA ..."
 ssh -n -o ControlMaster=yes -o ControlPath="$CTL" -o ControlPersist=3600 "$ODA" true \
   || { echo "ERROR: cannot log in to $ODA"; exit 1; }
-SSH=(ssh -n -o ControlMaster=auto -o ControlPath="$CTL" -o ControlPersist=600 "$ODA")
 trap 'ssh -o ControlPath="$CTL" -O exit "$ODA" 2>/dev/null || true' EXIT
 
-"${SSH[@]}" "sudo -n test -d $(printf %q "$DEPOT/PROD/COMP")" \
-  || die "sudo asks for a password on $ODA, or $DEPOT/PROD/COMP does not exist there"
+# root <shell command> [local file sent as the command's input]
+# Runs the command as root on the appliance. If sudo needs a password it is
+# sent over the ssh connection on standard input, never on a command line,
+# and is kept only in memory for this run.
+SUDO_PW=""; NEED_PW=0
+root() {
+  local q; q="$(printf %q "$1")"
+  if (( ! NEED_PW )); then
+    if [[ -n "${2:-}" ]]; then ssh -o ControlPath="$CTL" "$ODA" "sudo -n sh -c $q" < "$2"
+    else ssh -n -o ControlPath="$CTL" "$ODA" "sudo -n sh -c $q"; fi
+  else
+    # -k: always ask, so sudo always consumes exactly the password line
+    { printf '%s\n' "$SUDO_PW"; [[ -n "${2:-}" ]] && cat "$2"; true; } \
+      | ssh -o ControlPath="$CTL" "$ODA" "sudo -k -S -p '' sh -c $q"
+  fi
+}
+
+if ! root true 2>/dev/null; then
+  NEED_PW=1
+  echo "sudo on the appliance asks for a password."
+  for try in 1 2 3; do
+    read -r -s -p "sudo password for $ODA_USER (not shown, not saved): " SUDO_PW; echo
+    root true 2>/dev/null && break
+    echo "  sudo did not accept it"; SUDO_PW=""
+    (( try == 3 )) && { echo "ERROR: cannot use sudo on $ODA"; exit 1; }
+  done
+fi
+
+root "test -d $(printf %q "$DEPOT/PROD/COMP")" \
+  || die "$DEPOT/PROD/COMP does not exist on $ODA"
 
 push() {  # push <local file> <remote dir>
   local f="$1" rdir="$2" name size rsize rq dq lsum rsum
   name="$(basename "$f")"; size="$(stat -c %s "$f")"
   rq="$(printf %q "$rdir/$name")"; dq="$(printf %q "$rdir")"
-  rsize="$("${SSH[@]}" "sudo -n stat -c %s $rq 2>/dev/null || echo none")"
+  rsize="$(root "stat -c %s $rq 2>/dev/null || echo none")"
   if [[ "$rsize" == "$size" ]]; then skipped=$((skipped+1)); return 0; fi
   if [[ "$rsize" != none ]]; then
     log "DIFFERENT SIZE, left alone: $rdir/$name (local $size, appliance $rsize)"
@@ -119,16 +147,16 @@ push() {  # push <local file> <remote dir>
     log "would copy $(numfmt --to=iec "$size") $f -> $rdir/"; copied=$((copied+1)); return 0
   fi
   log "copying $(numfmt --to=iec "$size") $name -> $rdir/"
-  "${SSH[@]}" "sudo -n install -d -o nginx -g nginx -m 2750 $dq"
-  if ! ssh -o ControlPath="$CTL" "$ODA" "sudo -n sh -c 'cat > '$rq.part" < "$f"; then
-    log "FAILED transfer: $name"; "${SSH[@]}" "sudo -n rm -f $rq.part"; failed=$((failed+1)); return 0
+  root "install -d -o nginx -g nginx -m 2750 $dq"
+  if ! root "cat > $rq.part" "$f"; then
+    log "FAILED transfer: $name"; root "rm -f $rq.part"; failed=$((failed+1)); return 0
   fi
   lsum="$(sha256sum "$f" | cut -d' ' -f1)"
-  rsum="$("${SSH[@]}" "sudo -n sha256sum $rq.part | cut -d' ' -f1")"
+  rsum="$(root "sha256sum $rq.part | cut -d' ' -f1")"
   if [[ "$lsum" != "$rsum" ]]; then
-    log "FAILED checksum: $name"; "${SSH[@]}" "sudo -n rm -f $rq.part"; failed=$((failed+1)); return 0
+    log "FAILED checksum: $name"; root "rm -f $rq.part"; failed=$((failed+1)); return 0
   fi
-  "${SSH[@]}" "sudo -n sh -c 'chown nginx:nginx '$rq'.part && chmod 750 '$rq'.part && mv -n '$rq'.part '$rq"
+  root "chown nginx:nginx $rq.part && chmod 750 $rq.part && mv -n $rq.part $rq"
   copied=$((copied+1))
 }
 
@@ -162,7 +190,7 @@ scan() {
   done < <(find "$SRC" -mindepth 1 -maxdepth 1 -type d -print0 | sort -z)
 }
 
-free="$("${SSH[@]}" "sudo -n df --output=avail -B1 $(printf %q "$DEPOT") | tail -1")"
+free="$(root "df --output=avail -B1 $(printf %q "$DEPOT") | tail -1")"
 log "source: $SRC   appliance: $ODA:$DEPOT"
 log "free on appliance: $(numfmt --to=iec "$free")"
 

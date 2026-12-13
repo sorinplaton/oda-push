@@ -6,8 +6,9 @@ default depot root; change it if yours differs.
 ## Before the first run
 
 ```bash
-# 1. sudo must work without a password (prints OK)
-sudo -n true && echo OK
+# 1. the login may use sudo (prints OK; a password prompt here is fine,
+#    the script will ask for the same password)
+sudo true && echo OK
 
 # 2. the depot exists and has component folders
 sudo ls /var/www/build/PROD/COMP
@@ -22,7 +23,8 @@ sudo grep -c '9\.1\.2\.0' /var/www/build/PROD/metadata/productVersionCatalog/v1/
 systemctl is-active nginx
 ```
 
-If step 1 asks for a password, the script cannot run with that login. If step 4
+If step 1 fails, that login is not allowed to use sudo and the script cannot
+run with it. If step 4
 prints `0`, the depot does not know that version yet: refresh the metadata with
 the VCF Download Tool first, or the copied files will not be offered.
 

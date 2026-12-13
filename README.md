@@ -13,7 +13,7 @@ what it would copy, and copies only after you type `yes`.
 | Where | What |
 |---|---|
 | Source machine | Linux with `bash`, `ssh`, `sha256sum`, `numfmt` (coreutils), and network access to the appliance on port 22 |
-| Appliance | A login that can run `sudo` without a password. No rsync needed. |
+| Appliance | A login that is allowed to use `sudo`. If sudo needs a password, the script asks for it once. No rsync needed. |
 | Depot | The depot metadata (`PROD/metadata`) must already list the version you copy. See [docs/ODA-COMMANDS.md](docs/ODA-COMMANDS.md). |
 
 ## Use
@@ -40,6 +40,13 @@ Then:
 
 Run the appliance-side checks in [docs/ODA-COMMANDS.md](docs/ODA-COMMANDS.md)
 before the first run and after each copy.
+
+## Passwords
+
+- **ssh password**: typed once at the connect step, if the appliance asks.
+- **sudo password**: asked once, only if sudo on the appliance needs one. It is
+  kept in memory for the run, sent over the ssh connection, and never written
+  to `oda-push.conf`, the logs or a command line.
 
 ## What it guarantees
 
